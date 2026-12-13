@@ -5,6 +5,7 @@ on:
     branches:
       - master
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches:
       - master
   schedule:
@@ -16,6 +17,7 @@ concurrency:
 
 jobs:
   specs:
+    if: github.event.pull_request.draft != true
     name: Tests (Ruby ${{ matrix.ruby }})
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -41,6 +43,7 @@ jobs:
         run: bundle exec rake test
 
   rubocop:
+    if: github.event.pull_request.draft != true
     name: Rubocop
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -63,7 +66,7 @@ jobs:
     needs:
       - specs
       - rubocop
-    if: always()
+    if: (always()) && github.event.pull_request.draft != true
 
     steps:
       - name: All jobs passed
