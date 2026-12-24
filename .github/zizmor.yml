@@ -1,0 +1,8 @@
+# zizmor configuration (https://docs.zizmor.sh/configuration/).
+rules:
+  # Keep local actions in the `./` form: the audit wants GitHub's newer
+  # self-repository form (`uses: $/...`), but this repo's
+  # verify-action-pins check requires a 40-character SHA on every `uses:`
+  # and flags `$/` references as unpinned. Re-enable once it accepts `$/`.
+  self-repository:
+    disable: true
