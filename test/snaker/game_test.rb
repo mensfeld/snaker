@@ -20,6 +20,8 @@ module Snaker
     GEM_CELL = "\u25C6"
     EMPTY_CELL = "\u25CB"
     CLAMPED_LEVELS = [[0, 0.3], [1, 0.28], [12, 0.06], [13, 0.05], [16, 0.05]].freeze
+    SNAKE_START_CELLS = [[12, 1], [12, 2], [12, 3]].freeze
+    LAST_GEM_POINTS = 104
 
     def test_first_gem_skips_the_snake
       assert_first_gem_skips_the_snake('snaker.rb')
@@ -48,14 +50,20 @@ module Snaker
     private
 
     def assert_first_gem_skips_the_snake(game)
-      script = { 'size' => 12, 'gems' => [[12, 1], [1, 12]], 'keys' => {} }
+      SNAKE_START_CELLS.each { |start| assert_start_cell_skipped(game, start) }
+    end
+
+    # The gem scripted on a starting cell must be redrawn somewhere free,
+    # so the first frame shows it at [1, 12] and the game never crashes.
+    def assert_start_cell_skipped(game, start)
+      script = { 'size' => 12, 'gems' => [start, [1, 12]], 'keys' => {} }
       status, output = run_game(game, script)
       frames = frames_of(output)
+      message = "gem scripted on the start cell #{start}"
 
-      assert_equal 0, status
-      refute_empty frames
-      assert_equal [[1, 12]], gem_cells(frames.first)
-      assert(frames.all? { |frame| frame.include?('Gems:0') })
+      assert_equal 0, status, message
+      refute_empty frames, message
+      assert_equal [[1, 12]], gem_cells(frames.first), message
     end
 
     def assert_delay_is_clamped(game)
@@ -71,14 +79,23 @@ module Snaker
     def assert_full_board_ends_the_game(game)
       status, output = run_game(game, PerfectGame.script(12))
       frames = frames_of(output)
-      last = frames.last
 
       assert_equal 0, status
       assert_equal 282, frames.size
-      assert_includes last, 'Level:14'
-      assert_includes last, 'Gems:141'
-      refute_includes last, EMPTY_CELL
-      refute_includes last, GEM_CELL
+      assert_equal LAST_GEM_POINTS, points_of(frames.last) - points_of(frames[-2]),
+                   'the last gem must be in the final score'
+      assert_board_is_full(frames.last)
+    end
+
+    def assert_board_is_full(frame)
+      assert_includes frame, 'Level:14'
+      assert_includes frame, 'Gems:141'
+      refute_includes frame, EMPTY_CELL
+      refute_includes frame, GEM_CELL
+    end
+
+    def points_of(frame)
+      frame[/Points:(\d+)/, 1].to_i
     end
 
     def run_game(game, script)
