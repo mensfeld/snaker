@@ -10,6 +10,7 @@ $c=[]
 $k=[0,1]
 
 $x=->{
+  next if$c.size==$t*$t
   $l=[rand(1..$t),rand(1..$t)]while$l.nil?||$i[$l[0]][$l[1]]==B
   $i[$l[0]][$l[1]]=R
 }
@@ -21,12 +22,12 @@ $s=0
 $r.each{|x|$i.push$r.each_with_object([]){|y,r|r.push(x.between?(1,$t)&&y.between?(1,$t)?(Y):(B))}}
 
 Thread.new{
-  $x.()
-
   3.times{|i|
     $i[$t][1+i]=B
     $c[i]=[$t,1+i]
   }
+
+  $x.()
 
   loop{
     r=$c[$c.size-1][0]
@@ -58,7 +59,7 @@ Thread.new{
     $i.each(&l)
     print"\e[0mPoints:#{$p.to_i}#{U}Level:#{($u).floor}#{U}Gems:#{($u*10).to_i}"
     print(U)
-    sleep(0.30-($u/10.0).floor)
+    sleep([0.3-$u.floor/50.0,0.05].max)
   }
 }
 
