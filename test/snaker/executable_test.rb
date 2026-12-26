@@ -4,15 +4,17 @@ require 'test_helper'
 
 require 'fileutils'
 require 'rbconfig'
-require 'timeout'
 require 'tmpdir'
+
+require 'support/child_process'
 
 module Snaker
   class ExecutableTest < Minitest::Test
+    include ChildProcess
+
     REPO_ROOT = File.expand_path('../..', __dir__)
     GEMSPEC = File.join(REPO_ROOT, 'snaker.gemspec').freeze
     GEM_BIN = File.join(RbConfig::CONFIG['bindir'], 'gem').freeze
-    RUN_TIMEOUT_SECONDS = 30
 
     def setup
       @work_dir = Dir.mktmpdir('snaker-executable')
@@ -87,20 +89,6 @@ module Snaker
         out: File::NULL,
         err: err_file
       )
-    end
-
-    def wait_for_process(pid)
-      Timeout.timeout(RUN_TIMEOUT_SECONDS) { Process.wait2(pid) }
-    rescue Timeout::Error
-      terminate(pid)
-      raise 'the snaker command did not exit in time'
-    end
-
-    def terminate(pid)
-      Process.kill('KILL', pid)
-      Process.wait(pid)
-    rescue Errno::ESRCH
-      nil
     end
 
     def child_env(gems_dir)
