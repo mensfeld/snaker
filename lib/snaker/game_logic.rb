@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 module Snaker
-  # Extracted game logic for testing
-  # The main game in snaker.rb is code-golfed for fun
+  # Readable, testable version of the rules and formulas of the game
+  # The main game in snaker.rb is code-golfed for fun and does not load this module
   module GameLogic
     # ANSI color codes and symbols
     GEM = "\e[31m\u25C6\e[0m\e[32m "
@@ -54,13 +54,14 @@ module Snaker
     end
 
     # Calculates score for collecting a gem
+    # The game sums these values and truncates only the displayed total
     # @param steps [Integer] steps taken since last gem
     # @param level [Float] current level
-    # @return [Integer] points earned
+    # @return [Numeric] points earned
     def calculate_score(steps, level)
       base = 100 - (steps * 10)
       base = 1 if base < 1
-      (base + level).to_i
+      base + level
     end
 
     # Calculates current level based on snake size
@@ -70,9 +71,7 @@ module Snaker
 
     # Calculates game speed (sleep duration) based on level
     def calculate_speed(level)
-      base_speed = 0.30
-      speed_reduction = (level / 10.0).floor
-      [base_speed - speed_reduction, 0.05].max
+      [0.3 - (level.floor / 50.0), 0.05].max
     end
 
     # Checks if a position is valid for gem placement
@@ -99,6 +98,7 @@ module Snaker
     end
 
     # Checks if the next position would cause a collision
+    # The tail moves first, so its cell must already be cleared unless the snake grows
     def collision?(board, row, col)
       board[row][col] == BORDER
     end

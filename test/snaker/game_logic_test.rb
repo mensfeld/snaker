@@ -72,8 +72,8 @@ module Snaker
     end
 
     def test_calculate_score_with_level_bonus
-      # 0 steps at level 2.5 = 100 + 2.5 = 102
-      assert_equal 102, GameLogic.calculate_score(0, 2.5)
+      # 0 steps at level 2.5 = 100 + 2.5 = 102.5
+      assert_in_delta 102.5, GameLogic.calculate_score(0, 2.5)
     end
 
     def test_calculate_score_minimum_one
@@ -91,14 +91,17 @@ module Snaker
 
     def test_calculate_speed
       assert_in_delta 0.30, GameLogic.calculate_speed(0)
-      assert_in_delta 0.30, GameLogic.calculate_speed(5)
-      # At level 10+, speed reduction kicks in (hits minimum)
-      assert_in_delta 0.05, GameLogic.calculate_speed(10)
+      assert_in_delta 0.30, GameLogic.calculate_speed(0.9)
+      assert_in_delta 0.28, GameLogic.calculate_speed(1)
+      assert_in_delta 0.28, GameLogic.calculate_speed(1.9)
+      assert_in_delta 0.20, GameLogic.calculate_speed(5)
+      assert_in_delta 0.06, GameLogic.calculate_speed(12)
     end
 
     def test_calculate_speed_minimum
       # Speed should never go below minimum
-      assert_operator GameLogic.calculate_speed(100), :>=, 0.05
+      assert_in_delta 0.05, GameLogic.calculate_speed(13)
+      assert_in_delta 0.05, GameLogic.calculate_speed(100)
     end
 
     def test_valid_gem_position_in_center
