@@ -30,22 +30,29 @@ Thread.new{
   $x.()
 
   loop{
-    r=$c[$c.size-1][0]
-    c=$c[$c.size-1][1]
+    exit if$c.size==$t*$t
 
-    exit if$i[r+$k[0]][c+$k[1]]==B
+    r,c=$c[-1]
+    g=[r,c]==$l
 
-    $i[r+$k[0]][c+$k[1]]=B
-    $c.push([r+$k[0],c+$k[1]])
-
-    if r==$l[0]&&c==$l[1]
-      $x.()
-      $p+=(100-$s*10).yield_self{|a|a<1?1:(a)}+$u
-      $s=0
-    else
+    unless g
       $i[$c[0][0]][$c[0][1]]=Y
       $c.shift
       $s+=1
+    end
+
+    r+=$k[0]
+    c+=$k[1]
+
+    exit if$i[r][c]==B
+
+    $i[r][c]=B
+    $c.push([r,c])
+
+    if g
+      $x.()
+      $p+=(100-$s*10).yield_self{|a|a<1?1:(a)}+$u
+      $s=0
     end
     $u=($c.size-3)/10.0
 

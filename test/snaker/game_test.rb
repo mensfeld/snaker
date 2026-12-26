@@ -19,9 +19,12 @@ module Snaker
     DRIVER = File.join(REPO_ROOT, 'test', 'support', 'scripted_game.rb').freeze
     GEM_CELL = "\u25C6"
     EMPTY_CELL = "\u25CB"
+    SNAKE_CELL = "\u25FC"
     CLAMPED_LEVELS = [[0, 0.3], [1, 0.28], [12, 0.06], [13, 0.05], [16, 0.05]].freeze
     SNAKE_START_CELLS = [[12, 1], [12, 2], [12, 3]].freeze
     LAST_GEM_POINTS = 104
+    LOOP_KEYS = { '1' => 'up', '2' => 'left', '3' => 'down' }.freeze
+    LOOP_CELLS = [[11, 3], [11, 4], [12, 3], [12, 4]].freeze
 
     def test_first_gem_skips_the_snake
       assert_first_gem_skips_the_snake('snaker.rb')
@@ -47,7 +50,79 @@ module Snaker
       assert_full_board_ends_the_game('snaker-sources.rb')
     end
 
+    def test_snake_can_move_into_the_cell_its_tail_leaves
+      assert_tail_cell_is_free('snaker.rb')
+    end
+
+    def test_snake_can_move_into_the_cell_its_tail_leaves_in_the_readable_copy
+      assert_tail_cell_is_free('snaker-sources.rb')
+    end
+
+    def test_growing_snake_dies_on_its_tail
+      assert_growing_snake_dies_on_its_tail('snaker.rb')
+    end
+
+    def test_growing_snake_dies_on_its_tail_in_the_readable_copy
+      assert_growing_snake_dies_on_its_tail('snaker-sources.rb')
+    end
+
+    def test_snake_dies_on_its_body
+      assert_snake_dies_on_its_body('snaker.rb')
+    end
+
+    def test_snake_dies_on_its_body_in_the_readable_copy
+      assert_snake_dies_on_its_body('snaker-sources.rb')
+    end
+
+    def test_snake_dies_on_the_wall
+      assert_snake_dies_on_the_wall('snaker.rb')
+    end
+
+    def test_snake_dies_on_the_wall_in_the_readable_copy
+      assert_snake_dies_on_the_wall('snaker-sources.rb')
+    end
+
     private
+
+    # The snake eats the gem at [12, 4] and turns in a 2x2 loop. In tick 4 its
+    # head enters [12, 3] as the tail leaves it, and tick 5 runs into the wall.
+    def assert_tail_cell_is_free(game)
+      frames = play(game, [[12, 4], [1, 12]], LOOP_KEYS)
+
+      assert_equal 4, frames.size
+      assert_equal LOOP_CELLS, snake_cells(frames.last)
+      assert_includes frames.last, 'Points:90'
+    end
+
+    # The same loop with the second gem at [11, 3]: the snake grows in tick 4,
+    # so its tail stays at [12, 3].
+    def assert_growing_snake_dies_on_its_tail(game)
+      frames = play(game, [[12, 4], [11, 3], [1, 12]], LOOP_KEYS)
+
+      assert_equal 3, frames.size
+      assert_equal LOOP_CELLS, snake_cells(frames.last)
+    end
+
+    def assert_snake_dies_on_its_body(game)
+      frames = play(game, [[1, 12]], { '1' => 'left' })
+
+      assert_equal 1, frames.size
+      assert_equal [[12, 2], [12, 3], [12, 4]], snake_cells(frames.last)
+    end
+
+    def assert_snake_dies_on_the_wall(game)
+      frames = play(game, [[1, 12]], {})
+
+      assert_equal 9, frames.size
+      assert_equal [[12, 10], [12, 11], [12, 12]], snake_cells(frames.last)
+    end
+
+    def play(game, gems, keys)
+      status, output = run_game(game, { 'size' => 12, 'gems' => gems, 'keys' => keys })
+
+      assert_equal 0, status, output
+      frames_of(output)
+    end
 
     def assert_first_gem_skips_the_snake(game)
       SNAKE_START_CELLS.each { |start| assert_start_cell_skipped(game, start) }
@@ -82,9 +157,14 @@ module Snaker
 
       assert_equal 0, status
       assert_equal 282, frames.size
+      assert_final_score(frames)
+      assert_board_is_full(frames.last)
+    end
+
+    def assert_final_score(frames)
       assert_equal LAST_GEM_POINTS, points_of(frames.last) - points_of(frames[-2]),
                    'the last gem must be in the final score'
-      assert_board_is_full(frames.last)
+      assert_equal perfect_game_points, points_of(frames.last)
     end
 
     def assert_board_is_full(frame)
@@ -92,6 +172,11 @@ module Snaker
       assert_includes frame, 'Gems:141'
       refute_includes frame, EMPTY_CELL
       refute_includes frame, GEM_CELL
+    end
+
+    # The perfect game takes one step to each of its 141 gems.
+    def perfect_game_points
+      (3..143).sum { |size| GameLogic.calculate_score(1, GameLogic.calculate_level(size)) }.to_i
     end
 
     def points_of(frame)
@@ -125,15 +210,25 @@ module Snaker
     end
 
     def gem_cells(frame)
-      board = frame.lines
-                   .map { |line| line.delete_prefix("\r").gsub(/\e\[\d+m/, '') }
-                   .reject { |line| line.strip.empty? }
-      cells = []
-      board.each_with_index do |line, index|
-        column = line.index(GEM_CELL)
-        cells << [index, column / 2] if column
+      cells_with(frame, GEM_CELL)
+    end
+
+    # The border uses the same symbol as the snake, so only the inside counts.
+    def snake_cells(frame)
+      cells_with(frame, SNAKE_CELL).select { |cell| cell.all? { |index| index.between?(1, 12) } }
+    end
+
+    def cells_with(frame, symbol)
+      board_lines(frame).each_with_index.flat_map do |line, row|
+        columns = line.chars.each_index.select { |index| line[index] == symbol }
+        columns.map { |index| [row, index / 2] }
       end
-      cells
+    end
+
+    def board_lines(frame)
+      frame.lines
+           .map { |line| line.delete_prefix("\r").gsub(/\e\[\d+m/, '') }
+           .reject { |line| line.strip.empty? }
     end
   end
 end

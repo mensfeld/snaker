@@ -4,10 +4,10 @@ next if$c.size==$t*$t;;$l=[rand(1..$t),rand(1..$t)]while$l.nil?||$i[$l[0]][
 $l[1]]==B;$i[$l.first][$l[1]]=R};require'io/console';$p=$s=0;$r.each{|x|$i.
 push$r.each_with_object([]){|y,r|r.push(x.between?(1,$t)&&y.between?(1,$t)?
 (Y):(B))}};Thread.new{3.times{|i|$i[$t][1+i]=B;$c[i]=[$t,1+i]};$x.();;loop{
-r=$c[-1][0];c=$c[-1][1];exit if$i[r+$k[0]][c+$k[1]]==B;$i[r+$k.first][c+$k[
-1]]=B;$c.push([r+$k[0],c+$k[1]]);(r==$l[0]&&c==$l[1])?($x.();$p+=(100-$s*10
-).yield_self{|a|a<1?1:(a)}+$u;$s=0):($i[$c[0][0]][$c[0][1]]=Y;$c.shift;$s+=
-1);;$u=($c.size-3)/10.0;system'clear';puts"\e[32m";$i.map(&->(r){r.map(&$s.
+exit if$c.size==$t*$t;r,c=$c.last;g=([r,c]==$l);g||($i[$c.first[0]][$c[0][1
+]]=Y;$c.shift;$s+=1);r+=$k.first;c+=$k.last;exit if$i[r][c]==(B);$i[r][c]=B
+;$c.push([r,c]);(g)&&($x.();$p+=(100-$s*10).yield_self{|a|a<1?1:(a)}+$u;$s=
+0);;$u=($c.size-3)/10.0;system'clear';puts"\e[32m";$i.map(&->(r){r.map(&$s.
 method(:print));print(U)});print"\e[0mPoints:#{$p.to_i}#{U}Level:#{$u.floor
 }#{U}Gems:#{($u*10).round(0)}";print(U);sleep([0.3-$u.floor/50.0,0.05].max)
 }};loop{$stdin.getch;k=$stdin.read_nonblock(2)rescue nil;$k=(k=='[A')?([-1,

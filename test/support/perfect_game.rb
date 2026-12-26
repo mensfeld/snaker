@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
 module Snaker
-  # Simulates the game loop exactly (same tick order as lib/snaker.rb) while
-  # steering the snake around a Hamiltonian cycle so it eats one gem per tick
-  # until the board is full, and records the exact rand() pairs and arrow
-  # keys the real game will consume.
+  # Simulates the game loop while steering the snake around a Hamiltonian cycle
+  # so it eats a gem every second tick until the board is full, and records the
+  # exact rand() pairs and arrow keys the real game will consume. The snake
+  # never enters the cell its tail leaves, so that rule is not simulated.
   module PerfectGame
     module_function
 
@@ -22,7 +22,7 @@ module Snaker
     end
 
     # One tick: steer, then move the snake and possibly place the next gem.
-    # Returns false when the snake hits itself and the game exits.
+    # Returns false when the board is full and the game exits.
     def step_ok?(ctx, tick)
       cycle = ctx[:cycle]
       from = cycle[ctx[:head] % cycle.size]
